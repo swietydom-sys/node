@@ -14,6 +14,19 @@ const assertValidUrl = (url) => {
   }
 }
 
+// Check if a URL contains percent-encoded characters
+const containsEncodedChars = (url) => {
+  return /%[0-9A-Fa-f]{2}/.test(url)
+}
+
+// Encode URL only if it's not already encoded
+const safeEncodeURI = (url) => {
+  if (containsEncodedChars(url)) {
+    return url
+  }
+  return encodeURI(url)
+}
+
 const outputMsg = (json, title, url) => {
   if (json) {
     output.buffer({ title, url })
@@ -25,7 +38,7 @@ const outputMsg = (json, title, url) => {
 
 // attempt to open URL in web-browser, print address otherwise:
 const openUrl = async (npm, url, title, isFile) => {
-  url = encodeURI(url)
+  url = safeEncodeURI(url)
   const browser = npm.config.get('browser')
   const json = npm.config.get('json')
 
