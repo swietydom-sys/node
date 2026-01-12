@@ -15,11 +15,16 @@ const assertValidUrl = (url) => {
 }
 
 // Check if a URL contains percent-encoded characters
+// Note: This is a heuristic that works for the common case where URLs are either
+// fully encoded (e.g., OAuth URLs from servers) or fully unencoded (user input).
+// It may not handle edge cases with partially encoded URLs correctly.
 const containsEncodedChars = (url) => {
   return /%[0-9A-Fa-f]{2}/.test(url)
 }
 
 // Encode URL only if it's not already encoded
+// This prevents double-encoding of URLs from OAuth providers (like Microsoft Account)
+// which already include properly encoded parameters.
 const safeEncodeURI = (url) => {
   if (containsEncodedChars(url)) {
     return url
