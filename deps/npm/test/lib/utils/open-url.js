@@ -262,6 +262,14 @@ t.test('open url', async t => {
     t.same(joinedOutput(), '', 'printed no output')
   })
 
+  t.test('does not double-encode already-encoded urls', async t => {
+    const { openerUrl, openerOpts, joinedOutput } = await mockOpenUrl(t,
+      ['https://login.example.com/oauth?redirect_uri=http%3A%2F%2Flocalhost%3A8080%2Fcallback', 'npm login'])
+    t.equal(openerUrl(), 'https://login.example.com/oauth?redirect_uri=http%3A%2F%2Flocalhost%3A8080%2Fcallback', 'opened the url without double-encoding')
+    t.same(openerOpts(), { command: null }, 'passed command as null (the default)')
+    t.same(joinedOutput(), '', 'printed no output')
+  })
+
   t.test('opens a url with the given browser', async t => {
     const { openerUrl, openerOpts, joinedOutput } = await mockOpenUrl(t,
       ['https://www.npmjs.com', 'npm home'], { browser: 'chrome' })
