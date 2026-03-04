@@ -10,7 +10,15 @@ Scan into your authenticator app:
 qrcode
  Or enter code: 1234
 2FA successfully enabled. Below are your recovery codes, please print these out.
-You will need these to recover access to your account if you lose your authentication device.
+You will need these to recover access to your account if you lose access to your second factor.
+	123456
+	789101
+`
+
+exports[`test/lib/commands/profile.js TAP enable-2fa from token and set otp via email > should output email 2fa enablement success msgs 1`] = `
+An email with a one-time password has been sent to foo@github.com.
+2FA successfully enabled. Below are your recovery codes, please print these out.
+You will need these to recover access to your account if you lose access to your second factor.
 	123456
 	789101
 `
