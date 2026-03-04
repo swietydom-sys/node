@@ -903,7 +903,7 @@ t.test('enable-2fa', async t => {
     await t.rejects(async () => {
       await profile.exec(['enable-2fa', 'auth-only'])
     }, new Error(
-      'Unknown error enabling two-factor authentication. Expected otpauth URL' +
+      'Unknown error enabling two-factor authentication. Expected otpauth or emailauth URL' +
         ', got: ' + inspect(null)
     ))
   })
@@ -945,9 +945,82 @@ t.test('enable-2fa', async t => {
     await t.rejects(async () => {
       await profile.exec(['enable-2fa'])
     }, new Error(
-      'Unknown error enabling two-factor authentication. Expected otpauth URL' +
+      'Unknown error enabling two-factor authentication. Expected otpauth or emailauth URL' +
         ', got: ' + inspect(null)
     ))
+  })
+
+  t.test('from token and set otp via email', async t => {
+    t.plan(4)
+
+    let setCount = 0
+    const npmProfile = {
+      async get () {
+        return {
+          ...userProfile,
+          tfa: null,
+        }
+      },
+      async set (newProfile) {
+        setCount++
+
+        if (setCount === 1) {
+          t.match(
+            newProfile,
+            {
+              tfa: {
+                mode: 'auth-only',
+              },
+            },
+            'should set tfa mode on first call'
+          )
+          return {
+            ...userProfile,
+            tfa: 'emailauth://totp/foo?email=foo%40github.com',
+          }
+        } else if (setCount === 2) {
+          t.match(
+            newProfile,
+            {
+              tfa: ['123456'],
+            },
+            'should set tfa as otp code from email'
+          )
+          return {
+            ...userProfile,
+            tfa: ['123456', '789101'],
+          }
+        }
+      },
+    }
+
+    const readUserInfo = {
+      async password () {
+        return 'password1234'
+      },
+      async otp (label) {
+        t.equal(
+          label,
+          'Enter the one-time password from your email: ',
+          'should ask for otp from email'
+        )
+        return '123456'
+      },
+    }
+
+    const { npm, profile, result } = await mockProfile(t, {
+      npmProfile,
+      readUserInfo,
+      config: { otp: '1234' },
+    })
+
+    npm.config.getCredentialsByURI = () => {
+      return { token: 'token' }
+    }
+
+    await profile.exec(['enable-2fa', 'auth-only'])
+
+    t.matchSnapshot(result(), 'should output email 2fa enablement success msgs')
   })
 })
 

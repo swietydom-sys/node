@@ -318,25 +318,36 @@ class Profile extends BaseCommand {
       return
     }
 
-    const badResponse = typeof challenge.tfa !== 'string'
-      || !/^otpauth:[/][/]/.test(challenge.tfa)
+    const isOtpauth = typeof challenge.tfa === 'string' && /^otpauth:[/][/]/.test(challenge.tfa)
+    const isEmailauth = typeof challenge.tfa === 'string' && /^emailauth:[/][/]/.test(challenge.tfa)
+    const badResponse = !isOtpauth && !isEmailauth
     if (badResponse) {
       throw new Error(
-        'Unknown error enabling two-factor authentication. Expected otpauth URL' +
+        'Unknown error enabling two-factor authentication. Expected otpauth or emailauth URL' +
         ', got: ' + inspect(challenge.tfa)
       )
     }
 
-    const otpauth = new URL(challenge.tfa)
-    const secret = otpauth.searchParams.get('secret')
-    const code = await qrcode(challenge.tfa)
+    let interactiveOTP
+    if (isEmailauth) {
+      const emailauth = new URL(challenge.tfa)
+      const email = emailauth.searchParams.get('email')
+      output.standard(
+        `An email with a one-time password has been sent to ${email || 'your email address'}.`
+      )
+      interactiveOTP = await readUserInfo.otp('Enter the one-time password from your email: ')
+    } else {
+      const otpauth = new URL(challenge.tfa)
+      const secret = otpauth.searchParams.get('secret')
+      const code = await qrcode(challenge.tfa)
 
-    output.standard(
-      'Scan into your authenticator app:\n' + code + '\n Or enter code:', secret
-    )
+      output.standard(
+        'Scan into your authenticator app:\n' + code + '\n Or enter code:', secret
+      )
 
-    const interactiveOTP =
-      await readUserInfo.otp('And an OTP code from your authenticator: ')
+      interactiveOTP =
+        await readUserInfo.otp('And an OTP code from your authenticator: ')
+    }
 
     log.info('profile', 'Finalizing two-factor authentication')
 
@@ -348,7 +359,7 @@ class Profile extends BaseCommand {
     )
     output.standard(
       'You will need these to recover access to your account ' +
-      'if you lose your authentication device.'
+      'if you lose access to your second factor.'
     )
 
     for (const tfaCode of result.tfa) {
