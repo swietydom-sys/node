@@ -333,7 +333,7 @@ class Profile extends BaseCommand {
       const emailauth = new URL(challenge.tfa)
       const email = emailauth.searchParams.get('email')
       output.standard(
-        `An email with a one-time password has been sent to ${email || 'your email address'}.`
+        `An email with a one-time password has been sent to ${email || 'the email address associated with your account'}.`
       )
       interactiveOTP = await readUserInfo.otp('Enter the one-time password from your email: ')
     } else {
